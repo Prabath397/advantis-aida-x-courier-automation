@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 
 const uri = process.env.MONGODB_URI;
-if (!uri && process.env.NODE_ENV === "production") throw new Error("MONGODB_URI must be configured in production.");
 
 type Cache = { conn: typeof mongoose | null; promise: Promise<typeof mongoose> | null };
 const globalCache = globalThis as typeof globalThis & { mongooseCache?: Cache };
