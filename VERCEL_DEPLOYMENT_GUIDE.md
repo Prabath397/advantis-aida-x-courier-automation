@@ -106,7 +106,7 @@ Ensure the Atlas database user has read/write access to `projectcourier`. Atlas 
 
 ## 6. Configure live courier routing
 
-In **Administration**, add your real branches, pickup facilities, and couriers with their real areas, vehicles, and capacity. Demo couriers are ignored for real assignments. An email or manual pickup remains pending if the matching live routing data is missing; the system will not make up a courier.
+In **Administration**, configure branches, pickup facilities, and active couriers with their areas and capacity. Active couriers are considered available for pickups in their routes. An empty vehicle list means the courier can take any vehicle type; a configured vehicle list restricts assignments to those vehicle types. A pickup remains pending if its facility branch, courier route, or capacity does not match.
 
 ## No application login
 

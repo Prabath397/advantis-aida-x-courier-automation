@@ -212,7 +212,7 @@ async function makePickup(email: EmailRecord, data: Extraction) {
     }
     if (existing.status === "PENDING" && validWindow && facility) {
       const routeTargets = new Set([normalize(data.city || undefined), normalize(facility.name), ...value(data.address).split(/[,;|]/).map((part) => normalize(part)).filter(Boolean)]);
-      const availableCouriers = await Courier.find({ active: true, available: true, code: { $not: /DEMO/i }, name: { $not: /DEMO/i }, ...(facility.branchId ? { branchId: facility.branchId } : {}) }).lean() as unknown as CourierRecord[];
+      const availableCouriers = await Courier.find({ active: true, ...(facility.branchId ? { branchId: facility.branchId } : {}) }).lean() as unknown as CourierRecord[];
       const availableCourier = availableCouriers.find((candidate) => courierRouteMatches(candidate, routeTargets));
       if (!availableCourier) reviewReasons.push("an available courier for this area and time");
     }
@@ -221,7 +221,7 @@ async function makePickup(email: EmailRecord, data: Extraction) {
 
   let courier: CourierRecord | null = null;
   if (canRoute && facility && from) {
-    const couriers = await Courier.find({ active: true, available: true, code: { $not: /DEMO/i }, name: { $not: /DEMO/i } }).lean() as unknown as CourierRecord[];
+    const couriers = await Courier.find({ active: true }).lean() as unknown as CourierRecord[];
     const dayStart = new Date(from!.getFullYear(), from!.getMonth(), from!.getDate());
     const dayEnd = new Date(dayStart); dayEnd.setDate(dayEnd.getDate() + 1);
     const loads = await Assignment.aggregate([{ $match: { status: "SCHEDULED", scheduledAt: { $gte: dayStart, $lt: dayEnd } } }, { $group: { _id: "$courierId", count: { $sum: 1 } } }]);
@@ -233,7 +233,7 @@ async function makePickup(email: EmailRecord, data: Extraction) {
       const vehicles = (candidate.vehicles || []).map(normalize);
       if (!courierRouteMatches(candidate, routeTargets)) return false;
       if (facility.branchId && String(facility.branchId) !== String(candidate.branchId)) return false;
-      if (vehicle && !vehicles.includes(vehicle)) return false;
+      if (vehicle && vehicles.length > 0 && !vehicles.includes(vehicle)) return false;
       return (counts.get(String(candidate._id)) || 0) < (candidate.capacity || 0);
     }).sort((a, b) => (counts.get(String(a._id)) || 0) - (counts.get(String(b._id)) || 0));
     courier = candidates[0] || null;
@@ -383,7 +383,7 @@ export async function schedulePendingEmailPickups() {
     }
     if (!facility) continue;
 
-    const couriers = await Courier.find({ active: true, available: true, code: { $not: /DEMO/i }, name: { $not: /DEMO/i } }).lean() as unknown as CourierRecord[];
+    const couriers = await Courier.find({ active: true }).lean() as unknown as CourierRecord[];
     const dayStart = new Date(pickup.from.getFullYear(), pickup.from.getMonth(), pickup.from.getDate());
     const dayEnd = new Date(dayStart); dayEnd.setDate(dayEnd.getDate() + 1);
     const loads = await Assignment.aggregate([{ $match: { status: "SCHEDULED", scheduledAt: { $gte: dayStart, $lt: dayEnd } } }, { $group: { _id: "$courierId", count: { $sum: 1 } } }]);
@@ -394,7 +394,7 @@ export async function schedulePendingEmailPickups() {
       const vehicles = (candidate.vehicles || []).map(normalize);
       if (!courierRouteMatches(candidate, routeTargets)) return false;
       if (facility.branchId && String(facility.branchId) !== String(candidate.branchId)) return false;
-      if (vehicle && !vehicles.includes(vehicle)) return false;
+      if (vehicle && vehicles.length > 0 && !vehicles.includes(vehicle)) return false;
       return (counts.get(String(candidate._id)) || 0) < (candidate.capacity || 0);
     }).sort((a, b) => (counts.get(String(a._id)) || 0) - (counts.get(String(b._id)) || 0))[0];
     if (!courier) continue;
