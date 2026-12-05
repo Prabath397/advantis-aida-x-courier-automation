@@ -31,6 +31,36 @@ const value = (input: string | null | undefined) => input?.trim() || "";
 const normalize = (input: string | undefined) => (input || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
 const escapeRegExp = (input: string) => input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+function routeCoversTargets(routeInput: string, targets: Set<string>) {
+  const route = normalize(routeInput).replace(/[–—]/g, "-");
+  if (!route) return false;
+  if (targets.has(route)) return true;
+
+  // A Colombo city route covers its numbered postal zones. A configured zone
+  // range such as "Colombo 1-15" also covers a pickup addressed to "Colombo 2".
+  const targetZones = [...targets].flatMap((target) => {
+    const match = target.match(/\bcolombo\s*0?(\d{1,2})\b/i);
+    return match ? [Number(match[1])] : [];
+  });
+  const isColomboTarget = targets.has("colombo") || targetZones.length > 0;
+  if (!isColomboTarget) return false;
+  if (route === "colombo") return true;
+
+  const zone = route.match(/^colombo\s*0?(\d{1,2})$/i);
+  if (zone) return targetZones.includes(Number(zone[1]));
+
+  const range = route.match(/^colombo\s*0?(\d{1,2})\s*(?:-|to)\s*0?(\d{1,2})$/i);
+  if (range && targetZones.length) {
+    const start = Number(range[1]), end = Number(range[2]);
+    return targetZones.some((targetZone) => targetZone >= Math.min(start, end) && targetZone <= Math.max(start, end));
+  }
+  return false;
+}
+
+function courierRouteMatches(candidate: CourierRecord, targets: Set<string>) {
+  return (candidate.routes || []).some((route) => routeCoversTargets(route, targets));
+}
+
 function parseTime(input: string | null) {
   if (!input) return null;
   const date = new Date(input);
@@ -181,8 +211,9 @@ async function makePickup(email: EmailRecord, data: Extraction) {
       existing.to = to;
     }
     if (existing.status === "PENDING" && validWindow && facility) {
-      const routeTargets = [...new Set([normalize(data.city || undefined), normalize(facility.name), ...value(data.address).split(/[,;|]/).map((part) => normalize(part)).filter(Boolean)])];
-      const availableCourier = await Courier.findOne({ active: true, available: true, code: { $not: /DEMO/i }, name: { $not: /DEMO/i }, ...(facility.branchId ? { branchId: facility.branchId } : {}), routes: { $in: routeTargets } }).select("_id").lean();
+      const routeTargets = new Set([normalize(data.city || undefined), normalize(facility.name), ...value(data.address).split(/[,;|]/).map((part) => normalize(part)).filter(Boolean)]);
+      const availableCouriers = await Courier.find({ active: true, available: true, code: { $not: /DEMO/i }, name: { $not: /DEMO/i }, ...(facility.branchId ? { branchId: facility.branchId } : {}) }).lean() as unknown as CourierRecord[];
+      const availableCourier = availableCouriers.find((candidate) => courierRouteMatches(candidate, routeTargets));
       if (!availableCourier) reviewReasons.push("an available courier for this area and time");
     }
     return { pickup: existing, scheduled: existing.status === "SCHEDULED", missing: reviewReasons };
@@ -199,9 +230,8 @@ async function makePickup(email: EmailRecord, data: Extraction) {
     const routeTargets = new Set([city, facilityName, ...value(data.address).split(/[,;|]/).map((part) => normalize(part)).filter(Boolean)]);
     const vehicle = normalize(data.vehicleType || undefined);
     const candidates = couriers.filter((candidate) => {
-      const routes = (candidate.routes || []).map(normalize);
       const vehicles = (candidate.vehicles || []).map(normalize);
-      if (!routes.some((route) => routeTargets.has(route))) return false;
+      if (!courierRouteMatches(candidate, routeTargets)) return false;
       if (facility.branchId && String(facility.branchId) !== String(candidate.branchId)) return false;
       if (vehicle && !vehicles.includes(vehicle)) return false;
       return (counts.get(String(candidate._id)) || 0) < (candidate.capacity || 0);
@@ -361,9 +391,8 @@ export async function schedulePendingEmailPickups() {
     const city = normalize(pickup.city), facilityName = normalize(facility.name), vehicle = normalize(pickup.vehicle);
     const routeTargets = new Set([city, facilityName, ...(pickup.address || "").split(/[,;|]/).map((part) => normalize(part)).filter(Boolean)]);
     const courier = couriers.filter((candidate) => {
-      const routes = (candidate.routes || []).map(normalize);
       const vehicles = (candidate.vehicles || []).map(normalize);
-      if (!routes.some((route) => routeTargets.has(route))) return false;
+      if (!courierRouteMatches(candidate, routeTargets)) return false;
       if (facility.branchId && String(facility.branchId) !== String(candidate.branchId)) return false;
       if (vehicle && !vehicles.includes(vehicle)) return false;
       return (counts.get(String(candidate._id)) || 0) < (candidate.capacity || 0);
