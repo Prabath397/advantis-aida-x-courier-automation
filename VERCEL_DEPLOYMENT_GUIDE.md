@@ -1,6 +1,6 @@
 # ProjectCourier on the Vercel Hobby plan
 
-This setup keeps Vercel on the free Hobby plan. Vercel's own cron runs once daily so deployment passes its schedule limit. GitHub Actions calls the same protected worker every 30 minutes, and the Gmail page checks every minute while open.
+This setup keeps Vercel on the free Hobby plan. Vercel's own cron runs once daily so deployment passes its schedule limit. GitHub Actions calls the same protected worker every 30 minutes, and the visible Gmail page checks every 5 seconds while open.
 
 ## 1. Add Vercel environment variables
 
@@ -98,7 +98,7 @@ On GitHub Free, public-repository standard runners are free. Private repositorie
 
 ## 4. Redeploy and check status
 
-After adding Vercel variables, open **Deployments**, select the latest deployment, and choose **Redeploy**. Vercel's Hobby-compatible once-daily backup is in `vercel.json`. The **Check inbox now** button works immediately, and the inbox page triggers a check every minute while it remains open.
+After adding Vercel variables, open **Deployments**, select the latest deployment, and choose **Redeploy**. Vercel's Hobby-compatible once-daily backup is in `vercel.json`. The **Check inbox now** button works immediately, and the visible inbox page triggers a check every 5 seconds while it remains open.
 
 ## 5. Allow MongoDB Atlas connections
 

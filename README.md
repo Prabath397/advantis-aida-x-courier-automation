@@ -15,7 +15,7 @@ The local worker checks Gmail about once per minute while `npm run dev` is runni
 
 ## Free Vercel setup
 
-Follow [VERCEL_DEPLOYMENT_GUIDE.md](./VERCEL_DEPLOYMENT_GUIDE.md). Vercel Hobby runs its own cron once per day. The included GitHub Actions workflow checks every 30 minutes in the background. While the Gmail page is open, the browser requests a check every minute. GitHub scheduled runs may be delayed.
+Follow [VERCEL_DEPLOYMENT_GUIDE.md](./VERCEL_DEPLOYMENT_GUIDE.md). Vercel Hobby runs its own cron once per day. The included GitHub Actions workflow checks every 30 minutes in the background. While the Gmail page is open and visible, the browser checks every 5 seconds. GitHub scheduled runs may be delayed.
 
 ## Live routing records
 

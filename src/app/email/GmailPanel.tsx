@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Mail, RefreshCw, Unplug, Sparkles, RotateCcw } from "lucide-react";
 
 type Mailbox = { connected: boolean; mailbox: string | null; error?: string; automationReady?: boolean; automationMessage?: string };
@@ -11,6 +11,7 @@ export default function GmailPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const syncInFlight = useRef(false);
 
   const refresh = useCallback(async () => {
     setLoading(true); setError("");
@@ -34,16 +35,10 @@ export default function GmailPanel() {
   useEffect(() => { const timer = window.setTimeout(() => { void refresh(); }, 0); return () => window.clearTimeout(timer); }, [refresh]);
   useEffect(() => {
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
-    }, 30_000);
+      if (mailbox.connected && document.visibilityState === "visible") void sync();
+    }, 5_000);
     return () => window.clearInterval(timer);
-  }, [refresh]);
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (mailbox.connected && !busy && document.visibilityState === "visible") void sync();
-    }, 60_000);
-    return () => window.clearInterval(timer);
-  }, [mailbox.connected, busy]);
+  }, [mailbox.connected]);
   useEffect(() => {
     const status = new URLSearchParams(window.location.search).get("gmail");
     if (status) {
@@ -55,6 +50,8 @@ export default function GmailPanel() {
   }, [refresh]);
 
   async function sync() {
+    if (syncInFlight.current) return;
+    syncInFlight.current = true;
     setBusy("sync"); setError("");
     try {
       const response = await fetch("/api/gmail/sync", { method: "POST" }); const result = await response.json();
@@ -63,7 +60,7 @@ export default function GmailPanel() {
       if (result.automation?.ready === false) setError(result.automation.message);
       else setError(`Inbox checked. ${result.added} new email${result.added === 1 ? "" : "s"} imported; automatic processing is active.`);
     } catch (e) { setError(e instanceof Error ? e.message : "Gmail sync failed."); }
-    finally { setBusy(""); }
+    finally { syncInFlight.current = false; setBusy(""); }
   }
 
   async function disconnect() {
@@ -91,8 +88,8 @@ export default function GmailPanel() {
   }
 
   return <section className="placeholder-page settings-page" style={{ maxWidth: 1100, margin: "0 auto", textAlign: "left" }}>
-    <div className="page-title-row"><div><h1><Mail size={21} style={{ verticalAlign: "-4px", marginRight: 8 }} /> Gmail & AI Inbox</h1><p>While this page is open, ProjectCourier checks for mail every minute. GitHub Actions checks about every 30 minutes in the background on the free plan.</p></div>{mailbox.connected && <div className="title-actions"><button className="outline-btn" onClick={() => void sync()} disabled={Boolean(busy)}><RefreshCw size={14}/> {busy === "sync" ? "Checking inbox…" : "Check inbox now"}</button><button className="outline-btn" onClick={() => void disconnect()} disabled={Boolean(busy)}><Unplug size={14}/> Disconnect</button></div>}</div>
-    <div className="form-notice"><span>i</span><div><b>{mailbox.connected ? `Connected: ${mailbox.mailbox}` : "Gmail is not connected"}</b><small>{mailbox.connected && mailbox.automationReady === false ? mailbox.automationMessage : "The open inbox page checks every minute. Background checks run about every 30 minutes through GitHub Actions, plus Vercel's daily backup check. A pickup is scheduled only when its location, time, facility, courier route, and capacity match."}</small></div><span className="demo-label">{mailbox.connected ? mailbox.automationReady === false ? "RECONNECT" : "CONNECTED" : "SETUP"}</span></div>
+    <div className="page-title-row"><div><h1><Mail size={21} style={{ verticalAlign: "-4px", marginRight: 8 }} /> Gmail & AI Inbox</h1><p>While this page is open, ProjectCourier checks for mail every 5 seconds. GitHub Actions checks about every 30 minutes in the background on the free plan.</p></div>{mailbox.connected && <div className="title-actions"><button className="outline-btn" onClick={() => void sync()} disabled={Boolean(busy)}><RefreshCw size={14}/> {busy === "sync" ? "Checking inbox…" : "Check inbox now"}</button><button className="outline-btn" onClick={() => void disconnect()} disabled={Boolean(busy)}><Unplug size={14}/> Disconnect</button></div>}</div>
+    <div className="form-notice"><span>i</span><div><b>{mailbox.connected ? `Connected: ${mailbox.mailbox}` : "Gmail is not connected"}</b><small>{mailbox.connected && mailbox.automationReady === false ? mailbox.automationMessage : "The open inbox page checks every 5 seconds. Background checks run about every 30 minutes through GitHub Actions, plus Vercel's daily backup check. A pickup is scheduled only when its location, time, facility, courier route, and capacity match."}</small></div><span className="demo-label">{mailbox.connected ? mailbox.automationReady === false ? "RECONNECT" : "CONNECTED" : "SETUP"}</span></div>
     {!mailbox.connected && <div style={{ margin: "18px 0" }}><a className="primary-btn" href="/api/gmail/connect"><Mail size={14}/> Connect Gmail</a><p style={{ color: "#64748b", fontSize: 12 }}>The Google OAuth client ID and secret must be configured in .env.local first.</p></div>}
     {error && <p className="connection-error" role="status">{error}</p>}
     {loading && <p>Loading mailbox…</p>}
