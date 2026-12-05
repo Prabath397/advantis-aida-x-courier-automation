@@ -42,7 +42,8 @@ export default function Home(){
    }catch{/* Keep the current list visible if a background refresh fails. */}
    finally{busy=false;}
   };
-  const timer=window.setInterval(()=>void refresh(),15000);
+  void refresh();
+  const timer=window.setInterval(()=>void refresh(),5000);
   window.addEventListener("focus",refresh);
   document.addEventListener("visibilitychange",refresh);
   return()=>{window.clearInterval(timer);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);};
