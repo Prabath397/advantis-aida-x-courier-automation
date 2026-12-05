@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   const target = new URL("/", request.url);
   const response = (status: string) => { target.searchParams.set("gmail", status); const result = NextResponse.redirect(target); result.cookies.delete("gmail_oauth_state"); return result; };
   try {
-    assertLocalMailControl(request.url);
+    assertLocalMailControl(request);
     const state = request.nextUrl.searchParams.get("state");
     if (!state || state !== request.cookies.get("gmail_oauth_state")?.value) return response("state-error");
     if (request.nextUrl.searchParams.has("error")) return response("cancelled");

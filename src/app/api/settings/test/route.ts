@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDatabase } from "@/lib/mongodb";
 import { createGeminiClient } from "@/lib/ai";
+import { isAuthenticatedRequest } from "@/lib/session";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+  if (!isAuthenticatedRequest(request)) return NextResponse.json({ error: "Sign in to use ProjectCourier." }, { status: 401 });
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
 

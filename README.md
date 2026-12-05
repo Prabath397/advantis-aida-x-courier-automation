@@ -1,50 +1,33 @@
 # PROJECTCOURIER
 
-AI-Powered First Mile Automation
+AI-powered first-mile pickup operations for Sri Lanka.
 
-A Falcon / CITYPAK-inspired pickup entry and first-mile control-panel prototype. The main interface follows the supplied Guide.pdf. Demo pickup records are fictional; browser-created pickups are temporary and disappear on reload.
+ProjectCourier connects Gmail, Gemini, MongoDB, pickup records, and courier routing. It can classify incoming pickup requests, create a saved pickup, assign a configured courier when the location/time/route/capacity match, and reply in the original email thread. Manual pickup entries are saved to MongoDB as well.
 
-## Current status
-
-- Falcon-style pickup form and Pending/Scheduled control panel: demonstration mode.
-- Gmail OAuth, encrypted refresh-token storage, automatic inbox polling, Gemini classification, pickup creation/scheduling, and reply handling: implemented for local development, pending Gmail send permission, MongoDB access, and real account/facility/courier routing data.
-- Admin login was removed as requested. Gmail API routes are therefore restricted to local development and are unavailable in production.
-- Automation only confirms a scheduled pickup when the email has complete pickup details and configured account, facility, route, and courier capacity records match. Otherwise it creates a pending request when possible and replies that it is not yet confirmed.
-- The manual pickup form, authenticated staff roles, production deployment, and Pub/Sub push delivery are not implemented. Email-created pickups are stored through MongoDB.
-
-## Run locally
+## Local development
 
 1. Install Node.js LTS and npm.
 2. Run `npm install`.
-3. Set server secrets in `.env.local`; do not commit that file.
-4. Run `npm run dev` and open http://localhost:3000.
+3. Copy `.env.example` to `.env.local` and fill the local values. Keep `.env.local` private; it is ignored by Git.
+4. Run `npm run dev` and open `http://localhost:3000`.
 
-The Schedule action assigns a fictional demo courier. It does not schedule a real collection.
+In local development, the sign-in gate is bypassed unless `APP_LOGIN_EMAIL` and `APP_LOGIN_PASSWORD` are configured. The local Gmail worker checks for new messages about once per minute while `npm run dev` is running.
 
-## MongoDB Atlas
+## Production deployment
 
-Set `MONGODB_URI` and `MONGODB_DB`. Add the development machine's current public IP to Atlas Network Access. Gmail connection and inbox import require MongoDB to store the encrypted refresh token and imported messages. Avoid broad network rules for production.
+Use [VERCEL_DEPLOYMENT_GUIDE.md](./VERCEL_DEPLOYMENT_GUIDE.md) for the complete Vercel, MongoDB Atlas, and Google OAuth setup. Production requires an operations login and environment variables. A protected Vercel Cron endpoint checks Gmail and schedules eligible pickups once per minute; Vercel Pro or a separate minute-capable scheduler is required for that cadence.
 
-## Gmail and AI setup
+## Live routing records
 
-1. In Google Cloud, enable Gmail API, configure OAuth consent, and add the intended mailbox as a test user if required.
-2. Create a Web application OAuth client. Add this exact authorized redirect URI: `http://localhost:3000/api/gmail/callback`.
-3. Set `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET` in `.env.local`. The authorized mailbox must match `GMAIL_ALLOWED_EMAIL`.
-4. Set `GMAIL_TOKEN_ENCRYPTION_KEY` to a base64-encoded 32-byte key. Refresh tokens are encrypted at rest and never sent to the browser.
-5. Open **Administration → Gmail & AI Inbox**, disconnect the old authorization, then connect the mailbox again. Automatic replies require Gmail read and send permissions.
-6. While `npm run dev` is running, the local worker checks the inbox about once per minute. The default query is `in:inbox newer_than:2d`; imported messages are processed once and not marked read.
-7. For pickup requests with complete details and configured routing data, ProjectCourier creates a pickup, assigns an eligible courier by route and daily capacity, and replies in the original email thread. Missing details or routing records prevent a scheduled confirmation; eligible requests are left pending or marked for review.
+Add actual branches, pickup facilities, and courier names/routes/vehicles/capacities under **Administration**. ProjectCourier excludes demo couriers from live assignment and will leave a pickup pending if it cannot find a valid, available route. It does not invent real courier assignments.
 
-OAuth requests `openid`, `email`, Gmail read-only, and Gmail send scopes. OAuth testing status can limit refresh-token lifetime; review Google's verification requirements before production. This local polling worker stops when the development server stops. Production deployments need the Pub/Sub webhook and watch renewal flow, which are not implemented.
+## Gmail access and customer data
 
-## Future Gmail push notifications
+Gmail OAuth requests Gmail read-only and send scopes. Keep access restricted to the mailbox configured by `GMAIL_ALLOWED_EMAIL`. Gmail read-only is a restricted Google scope; review Google's [scope requirements](https://developers.google.com/workspace/gmail/api/auth/scopes) before making the OAuth app public. Do not store real customer email data outside approved systems.
 
-For push delivery in a hosted production service, enable Cloud Pub/Sub, create a topic and subscription, grant Gmail's publisher identity permission to publish, verify authenticated push requests, and fetch message content through Gmail history. The webhook and watch-renewal handler are not implemented; local development currently polls once per minute.
+## Commands
 
-## Deployment
-
-Vercel deployment is not configured. Before production, restore a suitable authenticated application access model, protect Gmail routes with it, and implement durable pickup workflows, permissions, branch isolation, courier capacity allocation, and audit logging. Set production secrets in protected deployment settings.
-
-## Geographic data
-
-The bundled locations are illustrative Sri Lankan city/town names and Colombo facility examples. They are not a comprehensive or authoritative gazetteer, and transliterations are not verified.
+- `npm run dev` — local development server
+- `npm run build` — production build
+- `npm run typecheck` — TypeScript check
+- `npm run lint` — ESLint

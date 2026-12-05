@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    assertLocalMailControl(request.url);
+    assertLocalMailControl(request);
     assertSameOrigin(request);
     const { id } = await context.params;
     if (!/^[a-f\d]{24}$/i.test(id)) return NextResponse.json({ error: "Invalid message ID." }, { status: 400 });

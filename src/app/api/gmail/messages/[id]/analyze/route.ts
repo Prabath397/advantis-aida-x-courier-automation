@@ -19,7 +19,7 @@ const extractionSchema = z.object({
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    assertLocalMailControl(request.url);
+    assertLocalMailControl(request);
     assertSameOrigin(request);
     const body = await request.json().catch(() => ({}));
     if (body.consent !== true) return NextResponse.json({ error: "Confirm authorization to send this email to Gemini before analysis." }, { status: 400 });

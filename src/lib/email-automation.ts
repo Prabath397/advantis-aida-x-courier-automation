@@ -182,7 +182,7 @@ async function makePickup(email: EmailRecord, data: Extraction) {
     }
     if (existing.status === "PENDING" && validWindow && facility) {
       const routeTargets = [...new Set([normalize(data.city || undefined), normalize(facility.name), ...value(data.address).split(/[,;|]/).map((part) => normalize(part)).filter(Boolean)])];
-      const availableCourier = await Courier.findOne({ active: true, available: true, ...(facility.branchId ? { branchId: facility.branchId } : {}), routes: { $in: routeTargets } }).select("_id").lean();
+      const availableCourier = await Courier.findOne({ active: true, available: true, code: { $not: /DEMO/i }, name: { $not: /DEMO/i }, ...(facility.branchId ? { branchId: facility.branchId } : {}), routes: { $in: routeTargets } }).select("_id").lean();
       if (!availableCourier) reviewReasons.push("an available courier for this area and time");
     }
     return { pickup: existing, scheduled: existing.status === "SCHEDULED", missing: reviewReasons };
@@ -190,7 +190,7 @@ async function makePickup(email: EmailRecord, data: Extraction) {
 
   let courier: CourierRecord | null = null;
   if (canRoute && facility && from) {
-    const couriers = await Courier.find({ active: true, available: true }).lean() as unknown as CourierRecord[];
+    const couriers = await Courier.find({ active: true, available: true, code: { $not: /DEMO/i }, name: { $not: /DEMO/i } }).lean() as unknown as CourierRecord[];
     const dayStart = new Date(from!.getFullYear(), from!.getMonth(), from!.getDate());
     const dayEnd = new Date(dayStart); dayEnd.setDate(dayEnd.getDate() + 1);
     const loads = await Assignment.aggregate([{ $match: { status: "SCHEDULED", scheduledAt: { $gte: dayStart, $lt: dayEnd } } }, { $group: { _id: "$courierId", count: { $sum: 1 } } }]);
@@ -337,13 +337,12 @@ async function sendScheduledUpdate(pickup: { _id: unknown; reference: string; fr
 }
 
 export async function schedulePendingEmailPickups() {
-  if (process.env.GMAIL_AUTO_CREATE_PICKUPS !== "true") return { checked: 0, scheduled: 0 };
-  const pending = await Pickup.find({ source: "email", status: "PENDING", emailId: { $exists: true }, from: { $gt: new Date() }, to: { $gt: new Date() } }).sort({ from: 1 }).limit(100).lean() as unknown as Array<{ _id: unknown; reference: string; accountId?: unknown; city?: string; facilityId?: unknown; branchId?: unknown; address?: string; phone?: string; from?: Date; to?: Date; vehicle?: string; emailId: unknown }>;
+  const pending = await Pickup.find({ source: { $in: ["email", "manual"] }, status: "PENDING", from: { $gt: new Date() }, to: { $gt: new Date() } }).sort({ from: 1 }).limit(100).lean() as unknown as Array<{ _id: unknown; reference: string; accountId?: unknown; city?: string; facilityId?: unknown; branchId?: unknown; address?: string; phone?: string; from?: Date; to?: Date; vehicle?: string; emailId?: unknown }>;
   let scheduled = 0;
   for (const pickup of pending) {
     if (!pickup.city || !pickup.address || !pickup.phone || !pickup.from || !pickup.to) continue;
-    const email = await Email.findById(pickup.emailId).lean() as unknown as EmailRecord | null;
-    if (!email) continue;
+    const email = pickup.emailId ? await Email.findById(pickup.emailId).lean() as unknown as EmailRecord | null : null;
+    if (pickup.emailId && !email) continue;
     const account = pickup.accountId ? await Account.findById(pickup.accountId).select("defaultFacilityId").lean() as unknown as { defaultFacilityId?: unknown } | null : null;
     let facility = pickup.facilityId ? await PickupFacility.findOne({ _id: pickup.facilityId, active: true }).lean() as unknown as FacilityRecord | null : null;
     if (!facility && account?.defaultFacilityId) facility = await PickupFacility.findOne({ _id: account.defaultFacilityId, active: true }).lean() as unknown as FacilityRecord | null;
@@ -354,7 +353,7 @@ export async function schedulePendingEmailPickups() {
     }
     if (!facility) continue;
 
-    const couriers = await Courier.find({ active: true, available: true }).lean() as unknown as CourierRecord[];
+    const couriers = await Courier.find({ active: true, available: true, code: { $not: /DEMO/i }, name: { $not: /DEMO/i } }).lean() as unknown as CourierRecord[];
     const dayStart = new Date(pickup.from.getFullYear(), pickup.from.getMonth(), pickup.from.getDate());
     const dayEnd = new Date(dayStart); dayEnd.setDate(dayEnd.getDate() + 1);
     const loads = await Assignment.aggregate([{ $match: { status: "SCHEDULED", scheduledAt: { $gte: dayStart, $lt: dayEnd } } }, { $group: { _id: "$courierId", count: { $sum: 1 } } }]);
@@ -374,8 +373,10 @@ export async function schedulePendingEmailPickups() {
     const claim = await Pickup.findOneAndUpdate({ _id: pickup._id, status: "PENDING" }, { $set: { status: "SCHEDULED", facilityId: facility._id, branchId: facility.branchId } }, { new: true }).lean() as unknown as { _id: unknown; reference: string; from?: Date; to?: Date; scheduleReplySentAt?: Date } | null;
     if (!claim) continue;
     await Assignment.create({ pickupId: pickup._id, courierId: courier._id, branchId: facility.branchId, scheduledAt: pickup.from, status: "SCHEDULED" });
-    const sent = await sendScheduledUpdate(claim, courier.name || courier.code || "your assigned courier", email);
-    await Email.updateOne({ _id: email._id }, { $set: { status: sent ? "replied" : "needs_review", processingError: sent ? "" : "Pickup scheduled, but the schedule confirmation email could not be sent.", processedAt: new Date() } });
+    if (email) {
+      const sent = await sendScheduledUpdate(claim, courier.name || courier.code || "your assigned courier", email);
+      await Email.updateOne({ _id: email._id }, { $set: { status: sent ? "replied" : "needs_review", processingError: sent ? "" : "Pickup scheduled, but the schedule confirmation email could not be sent.", processedAt: new Date() } });
+    }
     scheduled++;
   }
   return { checked: pending.length, scheduled };

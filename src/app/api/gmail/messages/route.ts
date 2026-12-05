@@ -6,7 +6,7 @@ import { Assignment, Courier, Email, EmailAnalysis, Pickup } from "@/models";
 export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   try {
-    assertLocalMailControl(request.url);
+    assertLocalMailControl(request);
     await connectDatabase();
     const emails = await Email.find({ demo: false }).sort({ receivedAt: -1 }).limit(100).lean();
     const emailIds = emails.map((email) => email._id);

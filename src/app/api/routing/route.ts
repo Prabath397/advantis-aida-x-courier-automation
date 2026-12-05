@@ -15,7 +15,7 @@ const inputSchema = z.discriminatedUnion("type", [branchSchema, facilitySchema, 
 
 export async function GET(request: NextRequest) {
   try {
-    assertLocalMailControl(request.url);
+    assertLocalMailControl(request);
     await connectDatabase();
     const [branches, facilities, couriers] = await Promise.all([
       Branch.find({ active: true }).select("code name city serviceCities").sort({ code: 1 }).lean(),
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    assertLocalMailControl(request.url);
+    assertLocalMailControl(request);
     assertSameOrigin(request);
     const input = inputSchema.parse(await request.json());
     await connectDatabase();

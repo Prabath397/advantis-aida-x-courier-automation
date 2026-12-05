@@ -5,7 +5,7 @@ import { processNewEmails, schedulePendingEmailPickups } from "@/lib/email-autom
 export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   try {
-    assertLocalMailControl(request.url);
+    assertLocalMailControl(request);
     assertSameOrigin(request);
     const sync = await syncInbox();
     const automation = await processNewEmails();

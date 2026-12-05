@@ -4,7 +4,7 @@ import { assertLocalMailControl, automationScopesReady } from "@/lib/gmail";
 export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   try {
-    assertLocalMailControl(request.url);
+    assertLocalMailControl(request);
     const ready = await automationScopesReady();
     return NextResponse.json({ ready, message: ready ? "Gmail automation permissions are ready." : "Disconnect and reconnect Gmail, then approve read and send permissions." });
   } catch {
