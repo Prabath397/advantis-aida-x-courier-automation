@@ -25,6 +25,7 @@ type EmailRecord = { _id: unknown; gmailMessageId?: string; rfcMessageId?: strin
 type AccountRecord = { _id?: unknown; name?: string; code?: string; defaultFacilityId?: unknown };
 type FacilityRecord = { _id?: unknown; branchId?: unknown; name?: string };
 type CourierRecord = { _id: unknown; name?: string; code?: string; branchId?: unknown; routes?: string[]; vehicles?: string[]; capacity?: number };
+type CreatedPickup = { _id: unknown; reference: string; status: string; save: () => Promise<unknown> };
 
 const value = (input: string | null | undefined) => input?.trim() || "";
 const normalize = (input: string | undefined) => (input || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
@@ -139,15 +140,16 @@ async function makePickup(email: EmailRecord, data: Extraction) {
   if (!validWindow) reviewReasons.push("a future pickup date and time window");
   if (data.ambiguities.length) reviewReasons.push("clarification of details that were unclear in the email");
 
+  const accountCode = value(data.accountCode);
   let account: AccountRecord | null;
-  if (!value(data.accountCode)) {
+  if (!accountCode) {
     account = await Account.findOneAndUpdate(
       { code: "CASH" },
       { $setOnInsert: { code: "CASH", name: "Cash Pickup", active: true } },
       { upsert: true, new: true },
     ).lean() as unknown as AccountRecord;
   } else {
-    account = await Account.findOne({ active: true, code: data.accountCode.trim() }).lean() as unknown as AccountRecord | null;
+    account = await Account.findOne({ active: true, code: accountCode }).lean() as unknown as AccountRecord | null;
     if (!account && data.accountName) {
       account = await Account.findOne({ active: true, name: { $regex: `^${escapeRegExp(data.accountName.trim())}$`, $options: "i" } }).lean() as unknown as AccountRecord | null;
     }
@@ -155,7 +157,7 @@ async function makePickup(email: EmailRecord, data: Extraction) {
       account = await Account.findOne({ active: true, senderEmails: { $regex: `^${escapeRegExp(email.from)}$`, $options: "i" } }).lean() as unknown as AccountRecord | null;
     }
   }
-  const accountName = !value(data.accountCode) ? account?.name || "Cash Pickup" : account?.name || value(data.accountName) || undefined;
+  const accountName = !accountCode ? account?.name || "Cash Pickup" : account?.name || value(data.accountName) || undefined;
 
   const facilityFilters = [];
   if (data.pickupFacility) facilityFilters.push({ name: { $regex: `^${escapeRegExp(data.pickupFacility.trim())}$`, $options: "i" } }, { code: data.pickupFacility.trim() });
@@ -171,7 +173,7 @@ async function makePickup(email: EmailRecord, data: Extraction) {
 
   const ambiguous = data.ambiguities.length > 0;
   const canRoute = Boolean(validWindow && value(data.address) && value(data.city) && value(data.contactNumber) && facility && !ambiguous);
-  const existing = await Pickup.findOne({ emailId: email._id }).lean() as unknown as { _id?: unknown; reference?: string; status?: string; from?: Date; to?: Date } | null;
+  const existing = await Pickup.findOne({ emailId: email._id }).lean() as unknown as { _id?: unknown; reference?: string; status?: string; city?: string; from?: Date; to?: Date } | null;
   if (existing) {
     if (existing.status === "PENDING" && validWindow && from && to) {
       await Pickup.updateOne({ _id: existing._id, status: "PENDING" }, { $set: { from, to, city: value(data.city) || existing.city, address: value(data.address) || undefined, facilityId: facility?._id, branchId: facility?.branchId } });
@@ -214,7 +216,7 @@ async function makePickup(email: EmailRecord, data: Extraction) {
   const itemCount = data.itemCount && data.itemCount >= 1 ? data.itemCount : undefined;
   const weightKg = data.weightKg && data.weightKg > 0 ? data.weightKg : undefined;
   const idempotencyKey = `gmail:${String(email._id)}`;
-  let pickup: Awaited<ReturnType<typeof Pickup.create>>;
+  let pickup: CreatedPickup;
   try {
     pickup = await Pickup.create({ reference, idempotencyKey, accountId: account?._id, accountName, city: value(data.city) || undefined, facilityId: facility?._id, branchId: facility?.branchId, contact: value(data.contactPerson) || undefined, phone: value(data.contactNumber) || undefined, address: value(data.address) || undefined, from: validWindow ? from : undefined, to: validWindow ? to : undefined, items: itemCount, weight: weightKg, vehicle: value(data.vehicleType) || undefined, notes: value(data.customerNotes) || undefined, status: "PENDING", source: "email", emailId: email._id });
   } catch (error) {
