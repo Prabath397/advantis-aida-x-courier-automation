@@ -2,16 +2,11 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { google } from "googleapis";
 import { connectDatabase } from "@/lib/mongodb";
 import { Email, GmailConnection, GmailSyncState } from "@/models";
-import { isAuthenticatedRequest } from "@/lib/session";
 
 export const GMAIL_SCOPES = ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send"];
 
 export function assertLocalMailControl(request: Request) {
   new URL(request.url);
-  if (process.env.NODE_ENV === "production" && (!process.env.AUTH_SECRET || !process.env.APP_LOGIN_EMAIL || !process.env.APP_LOGIN_PASSWORD)) {
-    throw new Error("Configure the ProjectCourier sign-in variables before using live Gmail controls.");
-  }
-  if (!isAuthenticatedRequest(request)) throw new Error("Sign in to use ProjectCourier operations.");
 }
 
 export function assertSameOrigin(request: Request) {

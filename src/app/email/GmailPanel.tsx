@@ -39,6 +39,12 @@ export default function GmailPanel() {
     return () => window.clearInterval(timer);
   }, [refresh]);
   useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (mailbox.connected && !busy && document.visibilityState === "visible") void sync();
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [mailbox.connected, busy]);
+  useEffect(() => {
     const status = new URLSearchParams(window.location.search).get("gmail");
     if (status) {
       const labels: Record<string, string> = { connected: "Gmail connected successfully.", "account-error": "Google returned a different account than the allowed mailbox.", "state-error": "Gmail authorization state did not match. Try connecting again.", cancelled: "Gmail connection was cancelled.", "token-error": "Google did not return a refresh token. Revoke app access in Google and reconnect.", "code-error": "Google did not return an authorization code.", "connection-error": "Could not save the Gmail connection. Check MongoDB availability." };
@@ -85,8 +91,8 @@ export default function GmailPanel() {
   }
 
   return <section className="placeholder-page settings-page" style={{ maxWidth: 1100, margin: "0 auto", textAlign: "left" }}>
-    <div className="page-title-row"><div><h1><Mail size={21} style={{ verticalAlign: "-4px", marginRight: 8 }} /> Gmail & AI Inbox</h1><p>This page refreshes every 30 seconds. The running ProjectCourier server checks Gmail about once a minute and processes new messages automatically.</p></div>{mailbox.connected && <div className="title-actions"><button className="outline-btn" onClick={() => void sync()} disabled={Boolean(busy)}><RefreshCw size={14}/> {busy === "sync" ? "Checking inbox…" : "Check inbox now"}</button><button className="outline-btn" onClick={() => void disconnect()} disabled={Boolean(busy)}><Unplug size={14}/> Disconnect</button></div>}</div>
-    <div className="form-notice"><span>i</span><div><b>{mailbox.connected ? `Connected: ${mailbox.mailbox}` : "Gmail is not connected"}</b><small>{mailbox.connected && mailbox.automationReady === false ? mailbox.automationMessage : "Inbox and processing statuses refresh every 30 seconds while this page is open. Gmail polling continues every minute while npm run dev is running. A pickup is scheduled only when its location, time, facility, courier route, and capacity match."}</small></div><span className="demo-label">{mailbox.connected ? mailbox.automationReady === false ? "RECONNECT" : "CONNECTED" : "SETUP"}</span></div>
+    <div className="page-title-row"><div><h1><Mail size={21} style={{ verticalAlign: "-4px", marginRight: 8 }} /> Gmail & AI Inbox</h1><p>While this page is open, ProjectCourier checks for mail every minute. GitHub Actions checks about every 30 minutes in the background on the free plan.</p></div>{mailbox.connected && <div className="title-actions"><button className="outline-btn" onClick={() => void sync()} disabled={Boolean(busy)}><RefreshCw size={14}/> {busy === "sync" ? "Checking inbox…" : "Check inbox now"}</button><button className="outline-btn" onClick={() => void disconnect()} disabled={Boolean(busy)}><Unplug size={14}/> Disconnect</button></div>}</div>
+    <div className="form-notice"><span>i</span><div><b>{mailbox.connected ? `Connected: ${mailbox.mailbox}` : "Gmail is not connected"}</b><small>{mailbox.connected && mailbox.automationReady === false ? mailbox.automationMessage : "The open inbox page checks every minute. Background checks run about every 30 minutes through GitHub Actions, plus Vercel's daily backup check. A pickup is scheduled only when its location, time, facility, courier route, and capacity match."}</small></div><span className="demo-label">{mailbox.connected ? mailbox.automationReady === false ? "RECONNECT" : "CONNECTED" : "SETUP"}</span></div>
     {!mailbox.connected && <div style={{ margin: "18px 0" }}><a className="primary-btn" href="/api/gmail/connect"><Mail size={14}/> Connect Gmail</a><p style={{ color: "#64748b", fontSize: 12 }}>The Google OAuth client ID and secret must be configured in .env.local first.</p></div>}
     {error && <p className="connection-error" role="status">{error}</p>}
     {loading && <p>Loading mailbox…</p>}

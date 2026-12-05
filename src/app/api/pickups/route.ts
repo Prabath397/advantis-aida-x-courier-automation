@@ -5,7 +5,6 @@ import { connectDatabase } from "@/lib/mongodb";
 import { Assignment, Courier, Pickup, PickupFacility } from "@/models";
 import { Account } from "@/models";
 import { schedulePendingEmailPickups } from "@/lib/email-automation";
-import { isAuthenticatedRequest } from "@/lib/session";
 
 export const runtime = "nodejs";
 
@@ -46,7 +45,6 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    if (!isAuthenticatedRequest(request)) return NextResponse.json({ error: "Sign in to use ProjectCourier." }, { status: 401 });
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
     const input = createSchema.parse(await request.json());
