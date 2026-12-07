@@ -10,10 +10,10 @@ In **Vercel → projectcourier → Settings → Environment Variables**, add the
 | --- | --- |
 | `MONGODB_URI` | MongoDB Atlas connection URI |
 | `MONGODB_DB` | `projectcourier` |
-| `AI_PROVIDER` | `gemini` |
-| `AI_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta` |
-| `AI_API_KEY` | Gemini API key |
-| `AI_MODEL` | Enabled Gemini model ID |
+| `AI_PROVIDER` | `openrouter` |
+| `AI_BASE_URL` | `https://openrouter.ai/api/v1` |
+| `AI_API_KEY` | OpenRouter API key |
+| `AI_MODEL` | `openai/gpt-oss-120b` |
 | `GMAIL_CLIENT_ID` | Google OAuth web client ID |
 | `GMAIL_CLIENT_SECRET` | Google OAuth web client secret |
 | `GMAIL_REDIRECT_URI` | `https://YOUR-STABLE-PRODUCTION-DOMAIN/api/gmail/callback` |
@@ -26,7 +26,7 @@ In **Vercel → projectcourier → Settings → Environment Variables**, add the
 
 Use your stable production domain here, not a URL copied from an individual deployment. To find it, open Vercel → `projectcourier` → **Settings → Domains** and copy the domain marked for Production. For example, if Vercel shows `projectcourier.vercel.app`, set this value to `https://projectcourier.vercel.app/api/gmail/callback`. Use your actual domain in place of the example.
 
-Before production, rotate the MongoDB password, Gemini API key, and Google OAuth client secret previously pasted into chat. Keep `.env.local` out of GitHub and never put secrets in source files.
+Before production, rotate any MongoDB password, AI API key, and Google OAuth client secret previously pasted into chat. The OpenRouter key pasted into chat is exposed: revoke it and create a fresh key before adding `AI_API_KEY` to Vercel. Keep `.env.local` out of GitHub and never put secrets in source files.
 
 ## 2. Add the Google callback URL
 

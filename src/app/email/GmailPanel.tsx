@@ -83,7 +83,7 @@ export default function GmailPanel() {
   }
 
   function explainProcessingError(message: string) {
-    if (/503|UNAVAILABLE|high demand|temporarily busy/i.test(message)) return "Gemini is temporarily busy. ProjectCourier will retry automatically; you can also retry now.";
+    if (/429|500|502|503|504|UNAVAILABLE|high demand|temporarily busy|overloaded/i.test(message)) return "The AI provider is temporarily busy. ProjectCourier will retry automatically; you can also retry now.";
     return message;
   }
 

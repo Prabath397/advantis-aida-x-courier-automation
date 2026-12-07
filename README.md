@@ -2,7 +2,7 @@
 
 AI-powered first-mile pickup operations for Sri Lanka.
 
-ProjectCourier connects Gmail, Gemini, MongoDB, pickup records, and courier routing. It can classify incoming pickup requests, create a saved pickup, assign a configured courier when location, time, route, and capacity match, and reply in the original email thread. Manual pickup entries are saved to MongoDB too.
+ProjectCourier connects Gmail, a configurable AI provider (OpenRouter by default), MongoDB, pickup records, and courier routing. It can classify incoming pickup requests, create a saved pickup, assign a configured courier when location, time, route, and capacity match, and reply in the original email thread. Manual pickup entries are saved to MongoDB too.
 
 ## Local development
 
