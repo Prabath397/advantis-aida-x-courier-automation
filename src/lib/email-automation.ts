@@ -290,13 +290,14 @@ async function processOne(email: EmailRecord) {
     return result.scheduled ? "scheduled" : "needs_review";
   } catch (error) {
     const attempts = (claimed.processingAttempts || 0) + 1;
-    const retry = isTemporaryAiError(error) && attempts < 5;
-    const delayMinutes = [1, 2, 5, 10][attempts - 1] || 10;
-    const message = retry || isTemporaryAiError(error)
-      ? "Gemini is temporarily busy. ProjectCourier will retry automatically."
+    const retry = isTemporaryAiError(error);
+    const retryDelaysMinutes = [1, 2, 5, 10, 15, 30];
+    const delayMinutes = retryDelaysMinutes[Math.min(attempts - 1, retryDelaysMinutes.length - 1)];
+    const message = retry
+      ? `Gemini is temporarily busy. ProjectCourier will retry automatically in about ${delayMinutes} minutes.`
       : processingErrorMessage(error);
     await Email.updateOne({ _id: claimed._id }, {
-      $set: { status: retry ? "retry_wait" : "failed", processingError: retry ? message : isTemporaryAiError(error) ? "Gemini remained unavailable after several attempts. Click Retry AI processing to try again." : message, processingAttempts: attempts, ...(retry ? { nextAttemptAt: new Date(Date.now() + delayMinutes * 60_000) } : {}), processedAt: new Date() },
+      $set: { status: retry ? "retry_wait" : "failed", processingError: message, processingAttempts: attempts, ...(retry ? { nextAttemptAt: new Date(Date.now() + delayMinutes * 60_000) } : {}), processedAt: new Date() },
       ...(!retry ? { $unset: { nextAttemptAt: 1 } } : {}),
     });
     return retry ? "retry_wait" : "failed";
@@ -311,6 +312,12 @@ export async function processNewEmails() {
     return { processed: 0, disabled: false, ready: false, message: "Could not verify Gmail permissions. Reconnect Gmail and approve read and send access." };
   }
   const now = new Date();
+  await Email.updateMany({
+    demo: false,
+    automated: { $ne: true },
+    status: "failed",
+    processingError: { $regex: "Gemini remained unavailable after several attempts", $options: "i" },
+  }, { $set: { status: "retry_wait", nextAttemptAt: now, processingError: "Gemini is temporarily busy. Automatic retries have resumed." } });
   const pending = await Email.find({
     demo: false,
     automated: { $ne: true },
