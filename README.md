@@ -6,7 +6,7 @@ ProjectCourier turns pickup requests arriving by email into structured operation
 
 **[Open the live ProjectCourier demo](https://projectcourier.vercel.app/)**
 
-> ProjectCourier was shortlisted for the next round of the **AIDA X build sprint**. The project was selected to progress toward a proof-of-concept presentation and demonstration for the AIDA X judging panel on 8 December 2026.
+> **AIDA X AI Hackathon — 3rd Place (December 2026).** ProjectCourier advanced from the Top 15 shortlisted teams to the Top 5 grand finalists among 44 participating teams. The achievement was recognized by senior leadership of Advantis Group (Hayleys Advantis Limited).
 
 ---
 
@@ -62,9 +62,9 @@ The operations team can review inbox activity and pickup status through the cont
 - **Better customer communication:** Successful requests can receive a reply with a traceable pickup reference and assigned courier details.
 - **Sri Lanka-focused scheduling:** The system interprets time-only requests using Sri Lanka’s `Asia/Colombo` timezone.
 
-## AIDA X recognition
+## AIDA X achievement
 
-ProjectCourier was **shortlisted for the next round of AIDA X** and invited to take part in the build sprint. The project was prepared as a proof of concept for presentation and demonstration to the judging panel on 8 December 2026. This is a shortlist milestone, not a claim of winning the competition.
+ProjectCourier earned **3rd place at the Advantis AIDA X AI Hackathon in December 2026**, competing among 44 teams. The team progressed from the Top 15 shortlisted teams to the Top 5 grand finalists. The achievement received recognition from senior leadership of Advantis Group (Hayleys Advantis Limited).
 
 ## Project status and operating considerations
 
