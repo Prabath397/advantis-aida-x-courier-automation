@@ -1,37 +1,79 @@
-# PROJECTCOURIER
+# ProjectCourier
 
-AI-powered first-mile pickup operations for Sri Lanka.
+### AI-assisted first-mile pickup coordination for Sri Lanka
 
-ProjectCourier connects Gmail, a configurable AI provider (OpenRouter by default), MongoDB, pickup records, and courier routing. It can classify incoming pickup requests, create a saved pickup, assign a configured courier when location, time, route, and capacity match, and reply in the original email thread. Manual pickup entries are saved to MongoDB too.
+ProjectCourier turns pickup requests arriving by email into structured operational records. It combines AI-assisted message extraction with account identification, pickup scheduling, courier-route matching, and customer email replies in one first-mile operations interface.
 
-## Local development
+**[Open the live ProjectCourier demo](https://projectcourier.vercel.app/)**
 
-1. Install Node.js LTS and npm.
-2. Run `npm install`.
-3. Copy `.env.example` to `.env.local` and fill the local values. Keep `.env.local` private; Git ignores it.
-4. Run `npm run dev` and open `http://localhost:3000`.
+> ProjectCourier was shortlisted for the next round of the **AIDA X build sprint**. The project was selected to progress toward a proof-of-concept presentation and demonstration for the AIDA X judging panel on 8 December 2026.
 
-The local worker checks Gmail about once per minute while `npm run dev` is running.
+---
 
-## Free Vercel setup
+## The challenge
 
-Follow [VERCEL_DEPLOYMENT_GUIDE.md](./VERCEL_DEPLOYMENT_GUIDE.md). Vercel Hobby runs its own cron once per day. The included GitHub Actions workflow checks every 30 minutes in the background. While the Gmail page is open and visible, the browser checks every 5 seconds. GitHub scheduled runs may be delayed.
+First-mile pickup requests often arrive as free-form emails. Staff may need to copy customer details into another system, interpret dates and times, find the right account and collection location, identify an available courier, and send a confirmation. That work can be repetitive and error-prone, especially when requests use inconsistent wording or omit familiar details.
 
-## Live routing records
+## The solution
 
-Add actual branches, pickup facilities, and courier names/routes/vehicles/capacities under **Administration**. Demo couriers are excluded from real assignments. A pickup remains pending if its location, future time window, facility, courier route, or capacity does not match. ProjectCourier does not invent courier assignments.
+ProjectCourier brings those steps together in a single workflow. When connected to a mailbox, the system can inspect incoming messages, extract pickup information with an AI provider, save a pickup record, match it against configured accounts, facilities, courier routes, and capacity, and send a reply in the email thread when the request is processed.
 
-## Important access note
+The operations team can review inbox activity and pickup status through the control panel. Requests that cannot be matched to operational settings remain visible for follow-up instead of being silently assigned to an unrelated courier.
 
-There is no application login, as requested. Anyone who can reach the deployed URL can access the control panel and its operational APIs. Do not put real customer or courier information in this deployment unless the URL is otherwise access restricted.
+## How it works
 
-## Gmail access
+1. **Receive:** ProjectCourier checks the connected Gmail inbox for new messages.
+2. **Understand:** The configured AI model identifies pickup intent and extracts relevant details such as the account, contact, address, city, item count, and requested time.
+3. **Resolve:** The application matches the request to configured account and pickup-facility records. If no account number is provided, cash pickup can be used as the account category.
+4. **Route:** The scheduler checks the pickup location and time against configured courier routes and capacity.
+5. **Record and respond:** The pickup is saved with its processing status. When processing succeeds, ProjectCourier replies to the customer with the pickup reference and scheduling information.
+6. **Review:** Staff can monitor pending and scheduled pickups and inspect extracted email details in the operations interface.
 
-Gmail OAuth requests read-only and send scopes. Gmail read access is a restricted Google scope. An OAuth app left in Testing can issue Gmail refresh tokens that expire after seven days. See Google's [OAuth token rules](https://developers.google.com/identity/protocols/oauth2) and [Gmail scope requirements](https://developers.google.com/workspace/gmail/api/auth/scopes).
+## Main capabilities
 
-## Commands
+- Gmail connection and inbox synchronization
+- AI extraction of pickup requests from natural-language email
+- Recognition of common time expressions, including time-only requests interpreted using the email’s received date in Sri Lanka time
+- Account matching, with a cash-pickup fallback when an account number is absent
+- Pickup record creation with a unique reference
+- Courier assignment based on configured coverage routes, facilities, and capacity
+- Automatic customer replies in the original email thread when processing completes
+- Pending status and visible review details when a route or operational match is unavailable
+- Manual pickup entry and pickup-status monitoring
+- Duplicate-message protection and retry handling for temporary AI-service failures
 
-- `npm run dev` — local development server
-- `npm run build` — production build
-- `npm run typecheck` — TypeScript check
-- `npm run lint` — ESLint
+## Technology
+
+| Area | Technology |
+| --- | --- |
+| Web application | Next.js 16, React 19, TypeScript |
+| Data storage | MongoDB Atlas, Mongoose |
+| Email integration | Gmail API, Google OAuth 2.0 |
+| AI extraction | OpenRouter API, `openai/gpt-oss-120b` |
+| Validation | Zod |
+| Interface icons | Lucide React |
+
+## Benefits
+
+- **Less repetitive data entry:** Pickup details are extracted from the message instead of being retyped field by field.
+- **Faster request handling:** Email intake, pickup creation, route matching, and customer response are connected in one workflow.
+- **More consistent records:** Structured extraction and validation help standardize operational information from varied email formats.
+- **Clearer exception handling:** Requests that cannot be safely matched remain pending with an explanation for staff review.
+- **Better customer communication:** Successful requests can receive a reply with a traceable pickup reference and assigned courier details.
+- **Sri Lanka-focused scheduling:** The system interprets time-only requests using Sri Lanka’s `Asia/Colombo` timezone.
+
+## AIDA X recognition
+
+ProjectCourier was **shortlisted for the next round of AIDA X** and invited to take part in the build sprint. The project was prepared as a proof of concept for presentation and demonstration to the judging panel on 8 December 2026. This is a shortlist milestone, not a claim of winning the competition.
+
+## Project status and operating considerations
+
+ProjectCourier is a working proof of concept. Live scheduling depends on accurate account, facility, courier-route, and capacity records being configured for the operating area. When the system cannot find a valid match, it leaves the pickup pending for staff review.
+
+The public demo is intended to demonstrate the product experience. Do not submit real customer, courier, or confidential business information through a publicly accessible demo unless access and data handling have been appropriately restricted for that use.
+
+## About
+
+- **Project:** ProjectCourier — AI-powered first-mile pickup automation
+- **Creator:** Prabath Jayasuriya
+- **Live demo:** [projectcourier.vercel.app](https://projectcourier.vercel.app/)
